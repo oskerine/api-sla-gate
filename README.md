@@ -120,6 +120,7 @@ See [examples/sla-gate.yml](examples/sla-gate.yml) for a longer example.
 | `headers` | `{}` | Headers sent with every request |
 | `timeout_ms` | `10000` | Timeout per request |
 | `probes` | `1` | Requests per check |
+| `warmup` | `0` | Leading probes per check excluded from statistics and assertions |
 | `concurrency` | `1` | Parallel requests per check |
 | `sla` | none | Default budget, merged with each check's `sla` |
 | `checks` (or `endpoints`) | required | List of checks |
@@ -134,8 +135,16 @@ See [examples/sla-gate.yml](examples/sla-gate.yml) for a longer example.
 | `headers` | Extra headers, override top-level headers with the same name |
 | `json` / `body` | JSON request body (sets `Content-Type: application/json`) or a raw body |
 | `probes`, `concurrency`, `timeout_ms` | Override the defaults |
+| `warmup` | Override the top-level warm-up count; defaults to the top-level `warmup` |
 | `assert` | Functional assertions |
 | `sla` | Budget for this check; `sla: false` disables the default budget |
+
+With `warmup: N`, the first N probes of a check (in scheduling order) are executed and kept in the
+JSON `samples` list with `"warmup": true`, but are excluded from every statistic: percentiles,
+averages, error rate, availability, `min_samples`, assertion failures and the failed-calls list.
+This is useful for cold-start requests. `warmup` must be a non-negative integer smaller than
+`probes`; when `concurrency` is greater than 1, warm-up probes may run in parallel with measured
+ones.
 
 ### How results are decided
 
@@ -257,7 +266,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 - Baseline comparison against a saved JSON report
 - Per-check retries for transient connection errors
 - JUnit XML reporter
-- Warm-up probes excluded from the statistics
 - Publishing releases to GitHub Marketplace
 
 ## Related projects

@@ -56,7 +56,8 @@ def problems(check: CheckResult) -> list[str]:
     lines = []
     for f in check.assertion_failures:
         count = check.failure_counts.get((f.assertion, f.message), 1)
-        suffix = f" ({count}/{check.check.probes} probes)" if check.check.probes > 1 else ""
+        measured = check.check.probes - check.check.warmup
+        suffix = f" ({count}/{measured} probes)" if measured > 1 else ""
         lines.append(f"{f.assertion}: {f.message}{suffix}")
     if check.sla_breached:
         lines.extend(f"sla: {b.message}" for b in check.sla.breaches)
