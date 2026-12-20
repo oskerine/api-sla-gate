@@ -50,6 +50,7 @@ class CheckResult:
             "url": self.check.display_url,
             "verdict": self.verdict,
             "probes": self.check.probes,
+            "warmup": self.check.warmup,
             "concurrency": self.check.concurrency,
             "sla": self.sla.to_dict(),
             "assertion_failures": [
@@ -127,14 +128,17 @@ def run_check(check: Check) -> CheckResult:
             ok=_sample_ok(check, p.response),
             status_code=p.response.status_code,
             error=p.response.error,
+            warmup=index < check.warmup,
         )
-        for p in probes
+        for index, p in enumerate(probes)
     ]
 
     counts: dict[tuple[str, str], int] = {}
     order: list[tuple[str, str]] = []
     probes_failed = 0
-    for _index, probe in enumerate(probes, start=1):
+    for index, probe in enumerate(probes):
+        if index < check.warmup:
+            continue
         failures = run_assertions(check.assertions, probe.response)
         if failures:
             probes_failed += 1

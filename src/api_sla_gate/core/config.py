@@ -116,6 +116,8 @@ class Check:
     timeout_ms: float
     assertions: AssertionSpec
     budget: SLABudget | None
+    warmup: int = 0
+    """Leading probes executed for warm-up but excluded from statistics/assertions."""
 
 
 @dataclass
@@ -142,6 +144,12 @@ def _positive_number(value: Any, where: str, *, integer: bool = False) -> float:
     if value <= 0:
         raise ConfigError(f"{where} must be greater than 0, got {value!r}")
     return float(value)
+
+
+def _non_negative_int(value: Any, where: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ConfigError(f"{where} must be a non-negative integer, got {value!r}")
+    return value
 
 
 def _budget(default: dict[str, Any], override: Any, where: str) -> SLABudget | None:
@@ -215,6 +223,7 @@ TOP_LEVEL_KEYS = {
     "headers",
     "timeout_ms",
     "probes",
+    "warmup",
     "concurrency",
     "sla",
     "checks",
@@ -229,6 +238,7 @@ CHECK_KEYS = {
     "body",
     "json",
     "probes",
+    "warmup",
     "concurrency",
     "timeout_ms",
     "assert",
@@ -265,6 +275,7 @@ def parse_config(
     top_headers = {k: str(v) for k, v in _mapping(data.get("headers"), "headers").items()}
     top_timeout = _positive_number(data.get("timeout_ms", 10000), "timeout_ms")
     top_probes = int(_positive_number(data.get("probes", 1), "probes", integer=True))
+    top_warmup = _non_negative_int(data.get("warmup", 0), "warmup")
     top_conc = int(_positive_number(data.get("concurrency", 1), "concurrency", integer=True))
     top_sla = _mapping(data.get("sla"), "sla")
 
@@ -329,6 +340,11 @@ def parse_config(
             )
         )
         timeout = _positive_number(item.get("timeout_ms", top_timeout), f"{where}.timeout_ms")
+        warmup = _non_negative_int(item.get("warmup", top_warmup), f"{where}.warmup")
+        if warmup >= probes:
+            raise ConfigError(
+                f"{where}.warmup must be smaller than probes ({probes}), got {warmup}"
+            )
         checks.append(
             Check(
                 name=name,
@@ -342,6 +358,7 @@ def parse_config(
                 timeout_ms=timeout,
                 assertions=_assertions(item.get("assert"), where),
                 budget=_budget(top_sla, item.get("sla"), where),
+                warmup=warmup,
             )
         )
     return GateConfig(base_url=top_base, checks=checks, secrets=secrets, source=source)

@@ -124,3 +124,49 @@ def test_missing_file(tmp_path: Path) -> None:
 def test_parse_error(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="Cannot parse"):
         load_config(write(tmp_path, "checks: [unclosed"))
+
+
+def test_warmup_is_inherited_and_overridden(tmp_path: Path) -> None:
+    cfg = load_config(
+        write(
+            tmp_path,
+            """
+base_url: http://x
+probes: 4
+warmup: 1
+checks:
+  - name: inherited
+    path: /a
+  - name: overridden
+    path: /b
+    warmup: 2
+  - name: disabled
+    path: /c
+    warmup: 0
+""",
+        )
+    )
+    inherited, overridden, disabled = cfg.checks
+    assert (inherited.probes, inherited.warmup) == (4, 1)
+    assert (overridden.probes, overridden.warmup) == (4, 2)
+    assert (disabled.probes, disabled.warmup) == (4, 0)
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("base_url: http://x\nwarmup: -1\nchecks:\n  - path: /a", "non-negative integer"),
+        ("base_url: http://x\nwarmup: true\nchecks:\n  - path: /a", "non-negative integer"),
+        (
+            "base_url: http://x\nprobes: 2\nwarmup: 2\nchecks:\n  - path: /a",
+            "must be smaller than probes",
+        ),
+        (
+            "base_url: http://x\nprobes: 2\nchecks:\n  - path: /a\n    warmup: 3",
+            "must be smaller than probes",
+        ),
+    ],
+)
+def test_invalid_warmup_configs(tmp_path: Path, text: str, message: str) -> None:
+    with pytest.raises(ConfigError, match=message):
+        load_config(write(tmp_path, text), env={})
