@@ -111,6 +111,11 @@ runs:
         set +e
         api-sla-gate "${args[@]}"
         code=$?
+        # Test hook: the runner gives every step its own summary file, so a later step
+        # cannot read what this step wrote. Copy it to a path the self-test can check.
+        if [ -n "${API_SLA_GATE_SUMMARY_COPY:-}" ] && [ -f "${GITHUB_STEP_SUMMARY:-}" ]; then
+          cp "${GITHUB_STEP_SUMMARY}" "${API_SLA_GATE_SUMMARY_COPY}"
+        fi
         if [ "${code}" = "2" ]; then
           exit 2
         fi

@@ -1,9 +1,7 @@
 name: Publish
 
 on:
-  push:
-    tags:
-      - "v*.*.*"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -47,6 +45,7 @@ jobs:
           python-version: "3.12"
 
       - name: Check that the tag matches pyproject.toml
+        if: github.ref_type == 'tag'
         run: |
           version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
           if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then

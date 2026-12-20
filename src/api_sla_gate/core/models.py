@@ -23,6 +23,7 @@ class Sample:
     - status_code: HTTP status, if any
     - error: error description for failed calls, if any
     - timestamp: Unix time when the call finished
+    - warmup: whether the probe was a warm-up excluded from statistics
     """
 
     endpoint: str
@@ -31,6 +32,7 @@ class Sample:
     status_code: int | None = None
     error: str | None = None
     timestamp: float = field(default_factory=time.time)
+    warmup: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

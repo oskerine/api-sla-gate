@@ -46,8 +46,10 @@ def evaluate(
     """Check samples against a budget, overall and (by default) for each endpoint label.
 
     Per-endpoint checks run only when the test measured more than one endpoint label;
-    min_samples is checked for the test as a whole only.
+    min_samples is checked for the test as a whole only. Samples marked warmup
+    (warm-up probes) are excluded from every statistic and breach check.
     """
+    samples = [s for s in samples if not s.warmup]
     overall = compute_stats(samples)
     groups = group_by_endpoint(samples)
     endpoints = {name: compute_stats(items) for name, items in groups.items()}
@@ -85,7 +87,7 @@ def format_breaches(result: EvaluationResult, samples: Sequence[Sample] = ()) ->
     if len(result.endpoints) > 1 or "overall" not in result.endpoints:
         rows.extend(result.endpoints.items())
     lines.append(format_table(rows))
-    failed = [s for s in samples if not s.ok]
+    failed = [s for s in samples if not s.ok and not s.warmup]
     if failed:
         lines.append("")
         lines.append(
