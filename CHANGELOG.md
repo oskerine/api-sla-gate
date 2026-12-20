@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `warmup: N` config option (top-level and per check): the first N probes are recorded with
+  `warmup: true` but excluded from SLA statistics, `min_samples`, assertion failures and the
+  failed-calls list.
+
 ## 0.1.0 (2026-12-19)
 
 First release.

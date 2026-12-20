@@ -144,6 +144,8 @@ jobs:
       - name: Run the action with a passing config
         id: pass
         uses: ./
+        env:
+          API_SLA_GATE_SUMMARY_COPY: /tmp/pass-summary.md
         with:
           config: /tmp/pass.yml
           report-json: /tmp/pass.json
@@ -166,7 +168,10 @@ jobs:
           test "$REPORT_MD" = "/tmp/pass.md"
           python -c "import json; d = json.load(open('/tmp/pass.json')); assert d['passed'] is True and d['checks'][0]['sla']['overall']['count'] == 5, d"
           grep -q "API SLA gate: passed" /tmp/pass.md
-          grep -q "API SLA gate: passed" "$GITHUB_STEP_SUMMARY"
+          # Job summary written by the action step (copied by the test hook above)
+          cat /tmp/pass-summary.md
+          grep -q "API SLA gate: passed" /tmp/pass-summary.md
+          grep -q "| health | PASS | 5 |" /tmp/pass-summary.md
           echo "passing run verified"
 
       - name: Write failing config
